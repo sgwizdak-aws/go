@@ -232,6 +232,15 @@ func OnesCount8(n uint8) int {
 	return bits.OnesCount8(n)
 }
 
+func OnesCount128(hi, lo uint64) int {
+	// On ARM64 the intrinsic emits a single 128-bit NEON popcount
+	// (VCNT.B16 + VUADDLV.B16). The negative check ensures we are
+	// not falling back to two separate 64-bit popcounts combined
+	// with an ADD.
+	// arm64:"VCNT" "VUADDLV" -"ADD"
+	return bits.OnesCount128(hi, lo)
+}
+
 // ------------------ //
 //    bits.Reverse    //
 // ------------------ //

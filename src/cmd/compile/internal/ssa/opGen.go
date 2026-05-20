@@ -4206,6 +4206,7 @@ const (
 	OpARM64CLZW
 	OpARM64VCNT
 	OpARM64VUADDLV
+	OpARM64LoweredPopCount128
 	OpARM64LoweredRound32F
 	OpARM64LoweredRound64F
 	OpARM64FMADDS
@@ -6134,6 +6135,7 @@ const (
 	OpPopCount16
 	OpPopCount32
 	OpPopCount64
+	OpPopCount128
 	OpRotateLeft64
 	OpRotateLeft32
 	OpRotateLeft16
@@ -66202,6 +66204,21 @@ var opcodeTable = [...]opInfo{
 		},
 	},
 	{
+		name:            "LoweredPopCount128",
+		argLen:          2,
+		resultNotInArgs: true,
+		reg: regInfo{
+			inputs: []inputInfo{
+				{0, regMask{v1: 335544319, v2: 0}}, // R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R19 R20 R21 R22 R23 R24 R25 R26 R30
+				{1, regMask{v1: 335544319, v2: 0}}, // R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R19 R20 R21 R22 R23 R24 R25 R26 R30
+			},
+			clobbers: regMask{v1: 140737488355328, v2: 0}, // F16
+			outputs: []outputInfo{
+				{0, regMask{v1: 335544319, v2: 0}}, // R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12 R13 R14 R15 R16 R17 R19 R20 R21 R22 R23 R24 R25 R26 R30
+			},
+		},
+	},
+	{
 		name:         "LoweredRound32F",
 		argLen:       1,
 		resultInArg0: true,
@@ -91045,6 +91062,11 @@ var opcodeTable = [...]opInfo{
 	{
 		name:    "PopCount64",
 		argLen:  1,
+		generic: true,
+	},
+	{
+		name:    "PopCount128",
+		argLen:  2,
 		generic: true,
 	},
 	{

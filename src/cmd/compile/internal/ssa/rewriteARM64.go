@@ -1011,6 +1011,9 @@ func rewriteValueARM64(v *Value) bool {
 	case OpPanicBounds:
 		v.Op = OpARM64LoweredPanicBoundsRR
 		return true
+	case OpPopCount128:
+		v.Op = OpARM64LoweredPopCount128
+		return true
 	case OpPopCount16:
 		return rewriteValueARM64_OpPopCount16(v)
 	case OpPopCount32:

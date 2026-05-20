@@ -1797,6 +1797,9 @@ func initLimit(v *Value) limit {
 		OpCtz16, OpBitLen16, OpPopCount16,
 		OpCtz8, OpBitLen8, OpPopCount8:
 		lim = lim.unsignedMax(uint64(v.Args[0].Type.Size() * 8))
+	case OpPopCount128:
+		// Two-arg popcount of a 128-bit value: result is in [0, 128].
+		lim = lim.unsignedMax(128)
 
 	// bool to uint8 conversion
 	case OpCvtBoolToUint8:
@@ -1873,6 +1876,15 @@ func (ft *factsTable) flowLimit(v *Value) {
 		a := v.Args[0]
 		al := ft.limits[a.ID]
 		ft.newLimit(v, al.popcount(uint(a.Type.Size())*8))
+
+	case OpPopCount128:
+		// PopCount128 takes two 64-bit args; sum the per-argument
+		// popcount bounds. The static [0, 128] cap from the upper-bound
+		// pass above is intersected with this in the framework.
+		hi, lo := v.Args[0], v.Args[1]
+		hiL := ft.limits[hi.ID].popcount(64)
+		loL := ft.limits[lo.ID].popcount(64)
+		ft.newLimit(v, noLimit().unsignedMinMax(hiL.umin+loL.umin, hiL.umax+loL.umax))
 
 	case OpBitLen64, OpBitLen32, OpBitLen16, OpBitLen8:
 		a := v.Args[0]

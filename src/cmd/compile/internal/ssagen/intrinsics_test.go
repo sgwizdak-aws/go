@@ -306,6 +306,7 @@ var wantIntrinsics = map[testIntrinsicKey]struct{}{
 	{"arm64", "math/bits", "OnesCount16"}:                              struct{}{},
 	{"arm64", "math/bits", "OnesCount32"}:                              struct{}{},
 	{"arm64", "math/bits", "OnesCount64"}:                              struct{}{},
+	{"arm64", "math/bits", "OnesCount128"}:                             struct{}{},
 	{"arm64", "math/bits", "Reverse"}:                                  struct{}{},
 	{"arm64", "math/bits", "Reverse16"}:                                struct{}{},
 	{"arm64", "math/bits", "Reverse32"}:                                struct{}{},

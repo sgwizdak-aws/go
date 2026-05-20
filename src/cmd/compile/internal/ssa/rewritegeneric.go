@@ -314,6 +314,8 @@ func rewriteValuegeneric(v *Value) bool {
 		return rewriteValuegeneric_OpOrB(v)
 	case OpPhi:
 		return rewriteValuegeneric_OpPhi(v)
+	case OpPopCount128:
+		return rewriteValuegeneric_OpPopCount128(v)
 	case OpPopCount16:
 		return rewriteValuegeneric_OpPopCount16(v)
 	case OpPopCount32:
@@ -26230,6 +26232,51 @@ func rewriteValuegeneric_OpPhi(v *Value) bool {
 		v0 := b.NewValue0(v.Pos, OpPhi, t)
 		v0.AddArg2(x, y)
 		v.AddArg(v0)
+		return true
+	}
+	return false
+}
+func rewriteValuegeneric_OpPopCount128(v *Value) bool {
+	v_1 := v.Args[1]
+	v_0 := v.Args[0]
+	b := v.Block
+	config := b.Func.Config
+	// match: (PopCount128 (Const64 [hi]) (Const64 [lo]))
+	// cond: config.PtrSize == 8
+	// result: (Const64 [int64(bits.OnesCount64(uint64(hi))) + int64(bits.OnesCount64(uint64(lo)))])
+	for {
+		if v_0.Op != OpConst64 {
+			break
+		}
+		hi := auxIntToInt64(v_0.AuxInt)
+		if v_1.Op != OpConst64 {
+			break
+		}
+		lo := auxIntToInt64(v_1.AuxInt)
+		if !(config.PtrSize == 8) {
+			break
+		}
+		v.reset(OpConst64)
+		v.AuxInt = int64ToAuxInt(int64(bits.OnesCount64(uint64(hi))) + int64(bits.OnesCount64(uint64(lo))))
+		return true
+	}
+	// match: (PopCount128 (Const64 [hi]) (Const64 [lo]))
+	// cond: config.PtrSize == 4
+	// result: (Const32 [int32(bits.OnesCount64(uint64(hi))) + int32(bits.OnesCount64(uint64(lo)))])
+	for {
+		if v_0.Op != OpConst64 {
+			break
+		}
+		hi := auxIntToInt64(v_0.AuxInt)
+		if v_1.Op != OpConst64 {
+			break
+		}
+		lo := auxIntToInt64(v_1.AuxInt)
+		if !(config.PtrSize == 4) {
+			break
+		}
+		v.reset(OpConst32)
+		v.AuxInt = int32ToAuxInt(int32(bits.OnesCount64(uint64(hi))) + int32(bits.OnesCount64(uint64(lo))))
 		return true
 	}
 	return false

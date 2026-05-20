@@ -167,6 +167,12 @@ func OnesCount64(x uint64) int {
 	return int(x) & (1<<7 - 1)
 }
 
+// OnesCount128 returns the number of one bits ("population count") in
+// a 128-bit value represented as a pair of uint64 values (hi, lo).
+func OnesCount128(hi, lo uint64) int {
+	return OnesCount64(hi) + OnesCount64(lo)
+}
+
 // --- RotateLeft ---
 
 // RotateLeft returns the value of x rotated left by (k mod [UintSize]) bits.

@@ -182,6 +182,16 @@ func simdRegArng(reg int16, arng int16) int16 {
 	return reg
 }
 
+// simdRegElem encodes a simd register element form, e.g. V16.D[idx].
+// Returns the obj.Prog.Reg encoding to use with TYPE_REG; the caller
+// must set Prog.{From,To}.Index to the element index.
+func simdRegElem(reg int16, arng int16) int16 {
+	if reg < arm64.REG_F0 || arm64.REG_F31 < reg {
+		base.Fatalf("expected fp register: r%d", reg)
+	}
+	return arm64.REG_ELEM + (reg & 31) + ((arng & 15) << 5)
+}
+
 // simdV01Imm generates a VMOVI-like instruction, e.g. VMOVI $0, V0.B16
 func simdV01Imm(s *ssagen.State, v *ssa.Value, arrangement int16) *obj.Prog {
 	p := s.Prog(v.Op.Asm())
@@ -226,6 +236,52 @@ func simdV21(s *ssagen.State, v *ssa.Value, arrangement int16) *obj.Prog {
 	p.To.Type = obj.TYPE_REG
 	p.To.Reg = simdRegArng(v.Reg(), arrangement)
 	return p
+}
+
+// genPopCount128 emits a 128-bit population count for OnesCount128(hi, lo).
+// arg0 = hi (GP), arg1 = lo (GP), output = int (GP). F16 is used as
+// scratch and is declared as a clobber on the SSA op.
+func genPopCount128(s *ssagen.State, v *ssa.Value) {
+	const scratch = arm64.REG_F16
+	scratch16B := simdRegArng(scratch, arm64.ARNG_16B)
+
+	// FMOVD Rlo, F16          // lo into V16.D[0]
+	p := s.Prog(arm64.AFMOVD)
+	p.From.Type = obj.TYPE_REG
+	p.From.Reg = v.Args[1].Reg()
+	p.To.Type = obj.TYPE_REG
+	p.To.Reg = scratch
+
+	// VMOV Rhi, V16.D[1]      // hi into V16.D[1]
+	p = s.Prog(arm64.AVMOV)
+	p.From.Type = obj.TYPE_REG
+	p.From.Reg = v.Args[0].Reg()
+	p.To.Type = obj.TYPE_REG
+	p.To.Reg = simdRegElem(scratch, arm64.ARNG_D)
+	p.To.Index = 1
+
+	// VCNT V16.B16, V16.B16   // popcount each byte (UADDLV zero-extends
+	//                         // its result, so the higher lanes are
+	//                         // safely zero by the time we read F16.)
+	p = s.Prog(arm64.AVCNT)
+	p.From.Type = obj.TYPE_REG
+	p.From.Reg = scratch16B
+	p.To.Type = obj.TYPE_REG
+	p.To.Reg = scratch16B
+
+	// VUADDLV V16.B16, V16    // sum 16 byte popcounts → H-sized result
+	p = s.Prog(arm64.AVUADDLV)
+	p.From.Type = obj.TYPE_REG
+	p.From.Reg = scratch16B
+	p.To.Type = obj.TYPE_REG
+	p.To.Reg = arm64.REG_V16
+
+	// FMOVD F16, Rdst         // result to GP register
+	p = s.Prog(arm64.AFMOVD)
+	p.From.Type = obj.TYPE_REG
+	p.From.Reg = scratch
+	p.To.Type = obj.TYPE_REG
+	p.To.Reg = v.Reg()
 }
 
 func ssaGenValue(s *ssagen.State, v *ssa.Value) {
@@ -1096,6 +1152,8 @@ func ssaGenValue(s *ssagen.State, v *ssa.Value) {
 		simdV11(s, v, arm64.ARNG_8B)
 	case ssa.OpARM64VUADDLV:
 		simdV11Scalar(s, v, arm64.ARNG_8B)
+	case ssa.OpARM64LoweredPopCount128:
+		genPopCount128(s, v)
 	case ssa.OpARM64CSEL, ssa.OpARM64CSEL0:
 		r1 := int16(arm64.REGZERO)
 		if v.Op != ssa.OpARM64CSEL0 {

@@ -256,6 +256,8 @@ var genericOps = []opData{
 	{name: "PopCount32", argLength: 1}, // Count bits in arg[0]
 	{name: "PopCount64", argLength: 1}, // Count bits in arg[0]
 
+	{name: "PopCount128", argLength: 2}, // Count bits in 128-bit value (arg[0]=hi, arg[1]=lo)
+
 	// RotateLeftX instructions rotate the X bits of arg[0] to the left
 	// by the low lg_2(X) bits of arg[1], interpreted as an unsigned value.
 	// Note that this works out regardless of the bit width or signedness of

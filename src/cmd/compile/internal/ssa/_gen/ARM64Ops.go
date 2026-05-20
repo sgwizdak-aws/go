@@ -267,6 +267,7 @@ func init() {
 		{name: "CLZW", argLength: 1, reg: gp11, asm: "CLZW"},                                  // count leading zero, 32-bit
 		{name: "VCNT", argLength: 1, reg: fp11, asm: "VCNT"},                                  // count set bits for each 8-bit unit and store the result in each 8-bit unit
 		{name: "VUADDLV", argLength: 1, reg: fp11, asm: "VUADDLV"},                            // unsigned sum of eight bytes in a 64-bit value, zero extended to 64-bit.
+		{name: "LoweredPopCount128", argLength: 2, reg: regInfo{inputs: []regMask{gp, gp}, outputs: []regMask{gp}, clobbers: buildReg("F16")}, resultNotInArgs: true}, // population count of 128-bit value (hi, lo) using VCNT.B16 + VUADDLV.B16
 		{name: "LoweredRound32F", argLength: 1, reg: fp11, resultInArg0: true, zeroWidth: true},
 		{name: "LoweredRound64F", argLength: 1, reg: fp11, resultInArg0: true, zeroWidth: true},
 

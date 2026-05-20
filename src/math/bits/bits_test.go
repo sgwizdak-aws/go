@@ -334,6 +334,58 @@ func BenchmarkOnesCount64(b *testing.B) {
 	Output = s
 }
 
+func TestOnesCount128(t *testing.T) {
+	cases := []struct {
+		hi, lo uint64
+		want   int
+	}{
+		{0, 0, 0},
+		{0xFFFFFFFFFFFFFFFF, 0xFFFFFFFFFFFFFFFF, 128},
+		{1, 1, 2},
+		{0xAAAAAAAAAAAAAAAA, 0x5555555555555555, 64},
+		{0, 0xFFFFFFFFFFFFFFFF, 64},
+		{0xFFFFFFFFFFFFFFFF, 0, 64},
+	}
+	for _, tc := range cases {
+		if got := OnesCount128(tc.hi, tc.lo); got != tc.want {
+			t.Errorf("OnesCount128(%#x, %#x) = %d, want %d", tc.hi, tc.lo, got, tc.want)
+		}
+	}
+}
+
+func BenchmarkOnesCount128(b *testing.B) {
+	var s int
+	for i := 0; i < b.N; i++ {
+		s += OnesCount128(uint64(Input), uint64(Input)^0xAAAAAAAAAAAAAAAA)
+	}
+	Output = s
+}
+
+func BenchmarkOnesCount128VsTwoOnesCount64(b *testing.B) {
+	// Inputs derived from the package-level Input global so that
+	// the compiler cannot constant-fold the popcount, which would
+	// turn both sub-benchmarks into empty loops once the ARM64
+	// intrinsic and the generic const-folding rule are in place.
+	b.Run("TwoOnesCount64", func(b *testing.B) {
+		var s int
+		for i := 0; i < b.N; i++ {
+			hi := uint64(Input) ^ uint64(i)
+			lo := uint64(Input) ^ 0xAAAAAAAAAAAAAAAA ^ uint64(i)
+			s += OnesCount64(hi) + OnesCount64(lo)
+		}
+		Output = s
+	})
+	b.Run("OnesCount128", func(b *testing.B) {
+		var s int
+		for i := 0; i < b.N; i++ {
+			hi := uint64(Input) ^ uint64(i)
+			lo := uint64(Input) ^ 0xAAAAAAAAAAAAAAAA ^ uint64(i)
+			s += OnesCount128(hi, lo)
+		}
+		Output = s
+	})
+}
+
 func TestRotateLeft(t *testing.T) {
 	var m uint64 = DeBruijn64
 
